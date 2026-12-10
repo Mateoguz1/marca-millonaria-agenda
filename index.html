@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Agendá tu llamada · Marca Millonaria</title>
+<style>
+  :root { --bg:#050403; --panel:rgba(255,255,255,.05); --line:rgba(255,255,255,.12); --ink:#fff; --dim:#a39a8b; --oro:#f2b70d; --oro2:#ffd24a; --err:#ff6b5b; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  main { max-width:560px; margin:0 auto; padding:40px 16px 64px; }
+  .marca { font-size:13px; font-weight:800; letter-spacing:.3em; text-transform:uppercase; color:var(--oro); }
+  h1 { margin:14px 0 8px; font-size:30px; line-height:1.15; letter-spacing:-.02em; }
+  p.sub { margin:0 0 26px; color:var(--dim); }
+  form { display:flex; flex-direction:column; gap:16px; }
+  label.campo { display:flex; flex-direction:column; gap:6px; font-weight:700; font-size:14px; }
+  input[type=text], input[type=email], input[type=tel] { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:13px 14px; }
+  input:focus-visible { outline:2px solid var(--oro); outline-offset:2px; }
+  fieldset { border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+  legend { font-weight:600; color:#f6f1e6; margin-bottom:10px; line-height:1.45; }
+  .op { display:flex; gap:10px; align-items:flex-start; padding:13px 14px; border:1px solid var(--line); border-radius:12px; background:var(--panel); cursor:pointer; }
+  .op input { margin-top:4px; accent-color:var(--oro); }
+  button { font:inherit; font-weight:800; font-size:17px; color:#1a1206; background:linear-gradient(90deg,var(--oro),var(--oro2)); border:0; border-radius:14px; padding:16px; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .err { color:var(--err); font-size:14px; min-height:1em; margin:0; }
+  .nota { color:var(--dim); font-size:13px; margin-top:18px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="marca">Marca Millonaria</div>
+  <h1>Agendá tu llamada</h1>
+  <p class="sub">Completá tus datos y elegí el día y la hora de tu llamada.</p>
+  <form id="f" novalidate>
+    <label class="campo">Nombre y apellido<input id="nombre" type="text" autocomplete="name" required maxlength="80"></label>
+    <label class="campo">WhatsApp (con el código de tu país)<input id="wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="+54 9 11 2345 6789" required maxlength="24"></label>
+    <label class="campo">Mail<input id="email" type="email" inputmode="email" autocomplete="email" required maxlength="120"></label>
+    <fieldset>
+      <legend>Trabajar con King requiere una inversión. Si en la llamada ves que es para vos, ¿con cuánto contás hoy?</legend>
+      <label class="op"><input type="radio" name="capital" value="0" required> Cuento con los 997 USD para ingresar a Código Cero</label>
+<label class="op"><input type="radio" name="capital" value="1" required> Cuento con 500 USD y puedo diferir el pago</label>
+<label class="op"><input type="radio" name="capital" value="2" required> Cuento solo con 500 USD</label>
+<label class="op"><input type="radio" name="capital" value="3" required> No cuento ni siquiera con 500 USD</label>
+    </fieldset>
+    <p class="err" id="err" aria-live="polite"></p>
+    <button id="ir" type="submit">Elegir día y hora →</button>
+  </form>
+  <p class="nota">Al tocar el botón se abre el calendario de tu asesor, con tus datos ya cargados.</p>
+</main>
+<script>
+(function () {
+  var LAUTARO = 'https://calendly.com/ivanlautarozp/llamada-de-admision';
+  var CLOSERS = ['https://calendly.com/encisoj250/llamada-de-admision', 'https://calendly.com/nico-weimy/llamada-de-admision', 'https://calendly.com/theolopezlombardo/llamada-de-admision'];
+  var OPS = [['Tiene 997','mas'],['500 y difiere','mas'],['Solo 500','menos'],['Menos de 500','menos']];
+  var $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search);
+  $("f").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var nombre = $("nombre").value.trim(), wa = $("wa").value.trim(), email = $("email").value.trim();
+    var marcado = document.querySelector("input[name=capital]:checked");
+    var dig = wa.replace(/\D/g, "");
+    var error = !nombre ? "Escribí tu nombre." : dig.length < 8 ? "Escribí tu WhatsApp con el código de tu país." :
+      !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? "Revisá tu mail." : !marcado ? "Elegí una opción." : "";
+    $("err").textContent = error;
+    if (error) return;
+    var op = OPS[Number(marcado.value)];
+    // 997 o 500 y difiere: Lautaro. El resto: uno al azar entre los otros closers (reparte parejo).
+    var base = op[1] === "mas" ? LAUTARO : CLOSERS[Math.floor(Math.random() * CLOSERS.length)];
+    var waTxt = (wa.charAt(0) === "+" ? "+" : "") + dig;
+    // por si la página principal sigue viva, se intenta guardar el registro ahí (si no contesta, no pasa nada)
+    try {
+      fetch("https://marcamillonaria.netlify.app/.netlify/functions/registro", { method: "POST", mode: "no-cors",
+        body: JSON.stringify({ nombre: nombre, wa: waTxt, email: email, capital: op[0], calendario: op[1], utm: { source: q.get("utm_source") || "masterclass", medium: "respaldo" } }) });
+    } catch (x) {}
+    var u = new URL(base);
+    u.searchParams.set("name", nombre);
+    u.searchParams.set("email", email);
+    u.searchParams.set("a1", "WhatsApp: " + waTxt + "\nCapital para invertir: " + op[0]);
+    u.searchParams.set("utm_source", q.get("utm_source") || "masterclass");
+    u.searchParams.set("utm_medium", "respaldo");
+    $("ir").disabled = true; $("ir").textContent = "Abriendo el calendario…";
+    setTimeout(function () { location.href = u.toString(); }, 300);
+  });
+})();
+</script>
+</body>
+</html>
