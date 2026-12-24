@@ -50,8 +50,7 @@
 </main>
 <script>
 (function () {
-  var LAUTARO = 'https://calendly.com/ivanlautarozp/llamada-de-admision';
-  var CLOSERS = ['https://calendly.com/encisoj250/llamada-de-admision', 'https://calendly.com/nico-weimy/llamada-de-admision', 'https://calendly.com/theolopezlombardo/llamada-de-admision'];
+  var CLOSERS = ['https://calendly.com/dmindbaldur/llamada-de-admision', 'https://calendly.com/slastoria-st/llamada-de-admision'];
   var OPS = [['Tiene 997','mas'],['500 y difiere','mas'],['Solo 500','menos'],['Menos de 500','menos']];
   var $ = function (id) { return document.getElementById(id); };
   var q = new URLSearchParams(location.search);
@@ -65,8 +64,8 @@
     $("err").textContent = error;
     if (error) return;
     var op = OPS[Number(marcado.value)];
-    // 997 o 500 y difiere: Lautaro. El resto: uno al azar entre los otros closers (reparte parejo).
-    var base = op[1] === "mas" ? LAUTARO : CLOSERS[Math.floor(Math.random() * CLOSERS.length)];
+    // cualquier capital: uno al azar entre todos los closers (reparte parejo)
+    var base = CLOSERS[Math.floor(Math.random() * CLOSERS.length)];
     var waTxt = (wa.charAt(0) === "+" ? "+" : "") + dig;
     // por si la página principal sigue viva, se intenta guardar el registro ahí (si no contesta, no pasa nada)
     try {
